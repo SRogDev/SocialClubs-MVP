@@ -311,7 +311,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
     description: "Remove only the authenticated user's own RSVP.",
     inputSchema: z.object({ event_id: z.string().uuid() }),
   }, async ({ event_id }) => {
-    await requireEventAccess(db, actorId, event_id, memberRoles);
+    const { event } = await requireEventAccess(db, actorId, event_id, memberRoles);
     const { error } = await db.from("event_rsvps").delete()
       .eq("event_id", event_id).eq("user_id", actorId);
     if (error) throw new Error("Unable to cancel your RSVP");
