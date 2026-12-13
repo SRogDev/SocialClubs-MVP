@@ -2,7 +2,6 @@ import "server-only";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { handleEventCreatedSafe } from "@/lib/ai/agents/experience-director";
 import { recordMcpMutation } from "@/lib/mcp/audit";
 import { requireClubRole, requireEventAccess, type ClubRole } from "@/lib/mcp/db";
 
@@ -392,7 +391,6 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
       status: "draft", created_by: actorId,
     }).select("id, club_id, title, description, starts_at, ends_at, timezone, capacity, status, created_at").single();
     if (error) throw new Error("Unable to create community event");
-    void handleEventCreatedSafe(data.id);
     await recordMcpMutation(db, { actorId, clientId, toolName: "create_community_event", communityId: community_id, resourceId: data.id, metadata: { status: "draft" } });
     return result({ ...data, note: "Created as draft. Review and publish it in SocialClubs." });
   });
