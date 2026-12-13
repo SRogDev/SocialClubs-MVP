@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { handleEventCreatedSafe } from "@/lib/ai/agents/experience-director";
+import { recordMcpMutation } from "@/lib/mcp/audit";
 import { requireClubRole, requireEventAccess, type ClubRole } from "@/lib/mcp/db";
 
 type Principal = { userId: string; clientId: string };
@@ -30,6 +31,7 @@ function requireRow<T>(data: T | null, error: { message: string } | null, label:
 
 export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, principal: Principal) {
   const actorId = principal.userId;
+  const clientId = principal.clientId;
 
   server.registerTool("get_my_profile", {
     title: "Get my SocialClubs profile",
@@ -275,6 +277,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
       .select("id, read").maybeSingle();
     if (error) throw new Error("Unable to update notification");
     if (!data) throw new Error("Notification not found");
+    await recordMcpMutation(db, { actorId, clientId, toolName: "mark_my_notification_read", resourceId: notification_id });
     return result(data);
   });
 
@@ -299,6 +302,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
       .upsert({ event_id, user_id: actorId, status }, { onConflict: "event_id,user_id" })
       .select("id, event_id, status, created_at").single();
     if (error) throw new Error("Unable to save your RSVP");
+    await recordMcpMutation(db, { actorId, clientId, toolName: "rsvp_to_event", communityId: event.club_id, resourceId: event_id, metadata: { status } });
     return result(data);
   });
 
@@ -311,6 +315,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
     const { error } = await db.from("event_rsvps").delete()
       .eq("event_id", event_id).eq("user_id", actorId);
     if (error) throw new Error("Unable to cancel your RSVP");
+    await recordMcpMutation(db, { actorId, clientId, toolName: "cancel_event_rsvp", communityId: event.club_id, resourceId: event_id });
     return result({ event_id, cancelled: true });
   });
 
@@ -388,6 +393,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
     }).select("id, club_id, title, description, starts_at, ends_at, timezone, capacity, status, created_at").single();
     if (error) throw new Error("Unable to create community event");
     void handleEventCreatedSafe(data.id);
+    await recordMcpMutation(db, { actorId, clientId, toolName: "create_community_event", communityId: community_id, resourceId: data.id, metadata: { status: "draft" } });
     return result({ ...data, note: "Created as draft. Review and publish it in SocialClubs." });
   });
 
@@ -423,6 +429,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
       .eq("id", event_id).eq("club_id", event.club_id)
       .select("id, club_id, title, description, starts_at, ends_at, timezone, capacity, status, created_at").single();
     if (error) throw new Error("Unable to update community event");
+    await recordMcpMutation(db, { actorId, clientId, toolName: "update_community_event", communityId: event.club_id, resourceId: event_id, metadata: { published: publish } });
     return result(data);
   });
 
@@ -436,6 +443,7 @@ export function registerSocialClubsTools(server: McpServer, db: SupabaseClient, 
       .eq("id", event_id).eq("club_id", event.club_id)
       .select("id, club_id, title, status").single();
     if (error) throw new Error("Unable to cancel community event");
+    await recordMcpMutation(db, { actorId, clientId, toolName: "cancel_community_event", communityId: event.club_id, resourceId: event_id, metadata: { status: "cancelled" } });
     return result(data);
   });
 }
