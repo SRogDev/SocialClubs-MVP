@@ -1,6 +1,6 @@
 # SocialClubs MCP — Unified Agent Interface
 
-Status: architecture and capability inventory. This document does not claim that an MCP server is already implemented.
+Status: implemented initial TypeScript MCP endpoint and first member/creator tool surface. See docs/MCP_DEPLOYMENT.md for environment and OAuth prerequisites.
 
 ## Product decision
 
@@ -10,7 +10,7 @@ The server must derive the caller from a verified access token. It must never ac
 
 ## Current repository findings
 
-- No MCP server, MCP endpoint, MCP SDK dependency, or SocialClubs OAuth authorization server was found in the inspected repository files/search.
+- A unified MCP endpoint now lives at app/api/mcp/route.ts and uses the official TypeScript MCP SDK v2. The OAuth authorization server remains Supabase Auth and must be enabled/configured separately.
 - `docs/INTEGRATIONS.md` describes an MCP-shaped provider abstraction and Composio Tool Router as a possible transport for **creator-connected external apps**. That is not a SocialClubs MCP server.
 - Existing service-level authorization exists in `lib/authz.ts` (`requireClubRole`, `requirePostAccess`). Event services enforce owner/admin for event management and membership for RSVP.
 - The event service is a relatively clean MCP integration seam: `createEvent`, `updateEvent`, `cancelEvent`, `getEvent`, `listClubEvents`, `rsvpEvent`, `unrsvpEvent`.
@@ -90,7 +90,7 @@ The server registers one catalogue. Tools are discoverable only when the verifie
 - Silent moderation, silent publishing, silent event cancellation, silent member removal/ban, or unconfirmed membership cancellation.
 - Claiming push notifications from MCP. `get_community_updates` supports pull/digest; proactive delivery needs a separate notification/polling/subscription integration supported by the client.
 
-## Implementation order
+## Implemented first server slice\n\nThe first server registers 19 tools across shared identity, member consumption/participation, and creator operations. It is intentionally not a complete export of all AI Staff, moderation, integrations, billing, knowledge, widget and game capabilities. See docs/MCP_DEPLOYMENT.md for the exact implemented names and setup requirements.\n\n## Implementation order
 
 ### Phase 0 — security and seams (required before endpoint)
 - Select/integrate an OAuth 2.1 authorization server that supports Authorization Code + PKCE, refresh tokens, resource indicators/audience binding, discovery metadata and consent. Supabase remains the user identity/data platform; do not assume its ordinary session JWT is audience-bound to this MCP resource.
