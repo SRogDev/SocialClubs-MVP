@@ -44,12 +44,13 @@ export async function verifyMcpBearerToken(bearerToken?: string): Promise<AuthIn
     requiredEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
     { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } },
   );
-  const resourceUrl = requiredEnv("MCP_RESOURCE_URL");
+  const resourceUrl = new URL(requiredEnv("MCP_RESOURCE_URL")).toString().replace(/\\/$/, "");
+  const expectedIssuer = new URL("/auth/v1", requiredEnv("NEXT_PUBLIC_SUPABASE_URL")).toString().replace(/\\/$/, "");
   const claims = decodeClaims(bearerToken);
-  if (!claims?.sub || !hasAudience(claims.aud, resourceUrl)) return undefined;
+  if (!claims?.sub || claims.iss !== expectedIssuer || !hasAudience(claims.aud, resourceUrl)) return undefined;
 
   const now = Math.floor(Date.now() / 1000);
-  if ((claims.exp && claims.exp <= now) || (claims.nbf && claims.nbf > now)) return undefined;
+  if (typeof claims.exp !== "number" || claims.exp <= now || (claims.nbf && claims.nbf > now)) return undefined;
 
   const { data, error } = await supabase.auth.getUser(bearerToken);
   if (error || !data.user || data.user.id !== claims.sub) return undefined;
