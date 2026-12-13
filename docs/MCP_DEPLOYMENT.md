@@ -36,7 +36,7 @@ The OAuth consent screen and custom access-token hook are deployment prerequisit
 - Database access uses a server-only service-role client because several legacy SocialClubs tables (including events) intentionally have no authenticated RLS policies. Each tool therefore performs an explicit server-side community-role check before accessing community data.
 - The authorization helper fails closed on lookup errors. Member tools are restricted to the caller's own membership, notifications and RSVP. Staff tools require the relevant role in the specific community.
 - No member-facing tool returns the member directory, creator analytics, moderation queue, payment data or private messages.
-- Event creation produces a draft. Publishing requires explicit confirmation; cancellation requires confirm=true.
+- Event creation produces a draft. Publishing requires explicit confirmation; cancellation requires confirm=true. Member/creator mutations are written to the service-role-only mcp_audit_logs table (migration 20261213000001_mcp_audit_logs.sql).
 - The MCP endpoint does not forward its bearer token to Composio, Stripe or any other upstream service.
 
 ## Initial tool surface
