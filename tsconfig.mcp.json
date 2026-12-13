@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "next-env.d.ts",
+    "app/api/mcp/route.ts",
+    "app/.well-known/oauth-protected-resource/route.ts",
+    "lib/mcp/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "tests",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}
