@@ -47,7 +47,7 @@ export async function verifyMcpBearerToken(bearerToken?: string): Promise<AuthIn
     { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } },
   );
   const resourceUrl = new URL(requiredEnv("MCP_RESOURCE_URL")).toString().replace(/\/$/, "");
-  const expectedIssuer = new URL("/auth/v1", requiredEnv("NEXT_PUBLIC_SUPABASE_URL")).toString().replace(/\\/$/, "");
+  const expectedIssuer = new URL("/auth/v1", requiredEnv("NEXT_PUBLIC_SUPABASE_URL")).toString().replace(/\/$/, "");
   const claims = decodeClaims(bearerToken);
   if (!claims?.sub || claims.iss !== expectedIssuer || !hasAudience(claims.aud, resourceUrl)) return undefined;
 
