@@ -3,6 +3,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 
 type JwtClaims = {
   sub?: string;
+  iss?: string;
   aud?: string | string[];
   exp?: number;
   nbf?: number;
@@ -44,7 +45,7 @@ export async function verifyMcpBearerToken(bearerToken?: string): Promise<AuthIn
     requiredEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
     { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } },
   );
-  const resourceUrl = new URL(requiredEnv("MCP_RESOURCE_URL")).toString().replace(/\\/$/, "");
+  const resourceUrl = new URL(requiredEnv("MCP_RESOURCE_URL")).toString().replace(/\/$/, "");
   const expectedIssuer = new URL("/auth/v1", requiredEnv("NEXT_PUBLIC_SUPABASE_URL")).toString().replace(/\\/$/, "");
   const claims = decodeClaims(bearerToken);
   if (!claims?.sub || claims.iss !== expectedIssuer || !hasAudience(claims.aud, resourceUrl)) return undefined;
