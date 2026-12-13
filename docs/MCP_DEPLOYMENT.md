@@ -36,7 +36,7 @@ The OAuth consent screen and custom access-token hook are deployment prerequisit
 - Database access uses a server-only service-role client because several legacy SocialClubs tables (including events) intentionally have no authenticated RLS policies. Each tool therefore performs an explicit server-side community-role check before accessing community data.
 - The authorization helper fails closed on lookup errors. Member tools are restricted to the caller's own membership, notifications and RSVP. Staff tools require the relevant role in the specific community.
 - No member-facing tool returns the member directory, creator analytics, moderation queue, payment data or private messages.
-- Event creation produces a draft. Publishing requires explicit confirmation; cancellation requires confirm=true. Member/creator mutations are written to the service-role-only mcp_audit_logs table (migration 20261213000001_mcp_audit_logs.sql).
+- Event creation produces a draft. Publishing requires explicit confirmation; cancellation requires confirm=true. MCP event creation does not yet trigger the Experience Director announcement-draft hook. Member/creator mutations are written to the service-role-only mcp_audit_logs table (migration 20261213000001_mcp_audit_logs.sql).
 - The MCP endpoint does not forward its bearer token to Composio, Stripe or any other upstream service.
 
 ## Initial tool surface
@@ -64,7 +64,7 @@ Creator/staff:
 - update_community_event
 - cancel_community_event
 
-This is the first functional surface, not a claim that every Creator AI surface is already exposed. Moderation, AI Inbox, integrations, content publishing, revenue, subscriptions, knowledge, widgets and games require dedicated service adapters and permission/approval reviews before registration.
+This is the first functional surface, not a claim that every Creator AI surface is already exposed. MCP-created events currently skip the Experience Director's follow-up announcement draft; this needs a request-context-safe service adapter. Moderation, AI Inbox, integrations, content publishing, revenue, subscriptions, knowledge, widgets and games require dedicated service adapters and permission/approval reviews before registration.
 
 ## Local verification
 
