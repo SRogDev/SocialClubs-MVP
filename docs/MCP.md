@@ -23,7 +23,7 @@ The server must derive the caller from a verified access token. It must never ac
 ## Identity, authorization and transport
 
 1. One endpoint: `/api/mcp` using MCP Streamable HTTP.
-2. Authenticate every request with a verified bearer token. Initial implementation should use SocialClubs' supported OAuth authorization flow; do not ship a permanent personal API token workaround as if it were OAuth.
+2. Authenticate every request with a verified bearer token issued for the SocialClubs MCP resource. Supabase browser/session access tokens must not simply be forwarded as MCP bearer tokens: the MCP authorization flow must issue or exchange for a token whose audience is this MCP resource.
 3. Bind the verified subject to one SocialClubs user. Never accept `userId`, `creatorId`, or role claims from tool arguments as authority.
 4. Resolve roles per club at call time. A user can be owner/admin/moderator/member in different clubs.
 5. Apply the same service-layer authorization used by the web app. Any missing service guard is a blocker, not a reason to bypass it.
@@ -93,11 +93,12 @@ The server registers one catalogue. Tools are discoverable only when the verifie
 ## Implementation order
 
 ### Phase 0 — security and seams (required before endpoint)
-- Add a request-scoped Supabase client authenticated by the verified bearer token; do not rely on browser cookies for remote MCP clients.
-- Refactor service functions that use the cookie-bound Supabase client so MCP calls run in the authenticated request context, or add explicit client injection. Do not use the service-role key to make MCP work.
+- Select/integrate an OAuth 2.1 authorization server that supports Authorization Code + PKCE, refresh tokens, resource indicators/audience binding, discovery metadata and consent. Supabase remains the user identity/data platform; do not assume its ordinary session JWT is audience-bound to this MCP resource.
+- Publish Protected Resource Metadata (RFC 9728) and Authorization Server Metadata (RFC 8414) / OIDC discovery. Validate issuer, signature, expiry, audience/resource and scopes on every request; never accept tokens issued for another resource or pass MCP tokens through to upstream APIs.
+- Add a request-scoped Supabase client authenticated as the verified user; do not rely on browser cookies for remote MCP clients and do not use the service-role key to make MCP work.
+- Refactor service functions that use the cookie-bound Supabase client so MCP calls run in the authenticated request context, or add explicit client injection.
 - Harden post read/write services with role/entitlement checks; scope feed/search to active club membership and content entitlement.
 - Add an audit service and idempotency strategy for mutation tools.
-- Define OAuth authorization/resource metadata and token audience/issuer validation.
 
 ### Phase 1 — useful Member MVP
 - Identity/discovery, communities, overview, feed, search, updates, posts/comments/reactions, events/RSVP, own membership summary, notifications and own activity.
