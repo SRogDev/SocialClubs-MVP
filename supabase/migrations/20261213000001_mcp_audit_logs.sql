@@ -24,3 +24,5 @@ CREATE INDEX IF NOT EXISTS idx_mcp_audit_logs_community_created
 
 ALTER TABLE public.mcp_audit_logs ENABLE ROW LEVEL SECURITY;
 -- No authenticated policies by design. Only the server-side service role may read/write.
+REVOKE ALL ON TABLE public.mcp_audit_logs FROM anon, authenticated;
+GRANT ALL ON TABLE public.mcp_audit_logs TO service_role;
