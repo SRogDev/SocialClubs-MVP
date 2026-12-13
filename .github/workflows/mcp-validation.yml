@@ -30,4 +30,4 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: TypeScript validation
-        run: pnpm exec tsc --noEmit --pretty false
+        run: pnpm exec tsc -p tsconfig.mcp.json --noEmit --pretty false
